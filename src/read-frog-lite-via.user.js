@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Read Frog Lite for Via
 // @namespace    https://github.com/ShiZi-OuO/read-frog-lite-via
-// @version      1.2.1
+// @version      1.2.2
 // @description  为 Via 优化的移动端网页翻译：渐进式翻译、原文切换、自动翻译与多服务支持
 // @author       Read Frog contributors; Modified for Via Browser by shizi
 // @license      GPL-3.0-only
@@ -140,7 +140,7 @@
   // 配置与持久化状态
   // ---------------------------------------------------------------------------
 
-  var VERSION = "1.2.1";
+  var VERSION = "1.2.2";
   var CONFIG_KEY = "read_frog_via_config_v2";
   var OLD_CONFIG_KEY = "read_frog_via_config_v1";
   var TRANSLATION_CACHE_KEY = "read_frog_via_translation_cache_v1";
@@ -447,7 +447,7 @@
       #frog-actions{position:absolute;bottom:68px;width:206px;padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px;border:1px solid rgba(255,255,255,.72);border-radius:26px;background:rgba(250,252,248,.94);box-shadow:0 18px 48px rgba(24,48,33,.18);backdrop-filter:blur(18px);opacity:0;visibility:hidden;pointer-events:none;transform:translateY(14px) scale(.92);transition:opacity .2s ease,transform .34s cubic-bezier(.2,.8,.2,1),visibility 0s linear .34s}#frog-dock.side-right #frog-actions{right:8px;transform-origin:bottom right}#frog-dock.side-left #frog-actions{left:8px;transform-origin:bottom left}#frog-actions.below{bottom:auto;top:68px;transform:translateY(-14px) scale(.92)}#frog-actions.open{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0) scale(1);transition:opacity .18s ease,transform .36s cubic-bezier(.2,.8,.2,1),visibility 0s}#frog-actions button{height:50px;border:0;border-radius:18px;background:var(--surface-container);color:var(--ink);display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:12px;font-weight:720;letter-spacing:.01em;opacity:0;transform:translateY(9px) scale(.96);transition:background .18s ease,opacity .18s ease,transform .3s cubic-bezier(.2,.8,.2,1);-webkit-tap-highlight-color:transparent}#frog-actions button:first-child{background:var(--primary-container);color:var(--on-primary-container)}#frog-actions button:active{background:var(--surface-high);transform:scale(.96)}.action-icon{width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.64);font-size:16px;font-weight:800}.action-label{white-space:nowrap}#frog-actions.open button{opacity:1;transform:translateY(0) scale(1)}#frog-actions.open button:nth-child(2){transition-delay:.04s}#frog-actions.open button:nth-child(3){transition-delay:.08s}#frog-actions.open button:nth-child(4){transition-delay:.12s}
       /* 底部设置面板。 */
       #backdrop{position:fixed;z-index:2147483646;inset:0;background:rgba(22,29,24,.38);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .24s ease}#backdrop.open{opacity:1;pointer-events:auto}
-      #settings{position:fixed;z-index:2147483647;left:8px;right:8px;bottom:0;max-height:min(88vh,760px);overflow:auto;overscroll-behavior:contain;background:var(--surface);border:1px solid rgba(255,255,255,.7);border-radius:32px 32px 0 0;padding:10px 14px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -20px 60px rgba(20,35,26,.22);transform:translateY(105%);transition:transform .38s cubic-bezier(.2,.8,.2,1)}#settings.open{transform:translateY(0)}
+      #settings{position:fixed;z-index:2147483647;left:8px;right:8px;bottom:0;max-height:min(88vh,760px);overflow:auto;overscroll-behavior:contain;background:var(--surface);border:1px solid rgba(255,255,255,.7);border-radius:32px 32px 0 0;padding:10px 14px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -20px 60px rgba(20,35,26,.22);transform:translateY(105%);visibility:hidden;pointer-events:none;transition:transform .38s cubic-bezier(.2,.8,.2,1),visibility 0s .38s}#settings.open{visibility:visible;pointer-events:auto;transition-delay:0s;transform:translateY(0)}
       .grab{width:34px;height:4px;border-radius:99px;background:var(--outline);margin:2px auto 12px}.head{display:flex;justify-content:space-between;align-items:center;min-height:72px;padding:4px 4px 8px 8px}.head-copy{min-width:0}.title{font-size:21px;font-weight:780;letter-spacing:-.025em}.sub{font-size:12px;color:var(--muted);margin-top:3px}.hero-art{position:relative;width:82px;height:58px;flex:0 0 82px;margin-left:auto;margin-right:8px;overflow:hidden;border-radius:22px;background:linear-gradient(155deg,var(--primary-container),var(--surface-high))}.hero-sun{position:absolute;width:17px;height:17px;border-radius:50%;right:12px;top:9px;background:#f3c982}.hero-hill{position:absolute;width:78px;height:42px;border-radius:50%;left:-18px;bottom:-23px;background:var(--leaf2);opacity:.6}.hero-pond{position:absolute;width:48px;height:19px;border-radius:50%;right:-8px;bottom:3px;background:rgba(115,169,183,.48)}.hero-frog{position:absolute;left:29px;bottom:10px;width:25px;height:21px;border-radius:48% 48% 44% 44%;background:var(--primary)}.hero-frog:before,.hero-frog:after{content:"";position:absolute;top:-5px;width:9px;height:9px;border-radius:50%;background:var(--primary)}.hero-frog:before{left:2px}.hero-frog:after{right:2px}.icon-btn{border:0;background:var(--surface-container);border-radius:50%;width:42px;height:42px;color:var(--ink);display:flex;align-items:center;justify-content:center}.icon-btn .rf-icon{width:21px;height:21px}
       .section{margin-top:12px;padding:16px;background:var(--surface-container);border-radius:26px}.section:first-of-type{margin-top:4px}.section-title{font-size:13px;font-weight:780;color:var(--primary);letter-spacing:.025em;margin-bottom:10px}label{display:block;font-size:12px;font-weight:680;color:var(--muted);margin:12px 2px 6px}input,select{width:100%;min-height:50px;border:1px solid transparent;border-radius:18px;background:var(--surface);color:var(--ink);padding:10px 14px;font-size:15px;outline:none;transition:border-color .18s ease,box-shadow .18s ease,background .18s ease}input:focus,select:focus{border-color:var(--primary);background:var(--surface);box-shadow:0 0 0 4px var(--focus-ring)}#custom-language{display:none;margin-top:7px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.site-auto{display:flex;align-items:center;gap:12px;margin:14px 0 0;padding:12px 14px;background:var(--surface);border-radius:20px;cursor:pointer}.site-auto-copy{flex:1;min-width:0}.site-auto-title{font-size:14px;font-weight:760;color:var(--ink)}.site-auto-host{margin-top:3px;font-size:11px;font-weight:560;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.site-auto input{position:absolute;opacity:0;width:1px;min-height:1px;padding:0}.site-auto-switch{position:relative;width:48px;height:28px;flex:0 0 48px;border-radius:999px;background:var(--outline);transition:background .2s ease}.site-auto-switch:after{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--surface);box-shadow:0 2px 5px rgba(20,35,26,.22);transition:transform .24s cubic-bezier(.2,.8,.2,1),background .2s ease}.site-auto input:checked+.site-auto-switch{background:var(--primary)}.site-auto input:checked+.site-auto-switch:after{transform:translateX(20px);background:var(--on-primary)}.site-auto input:focus-visible+.site-auto-switch{box-shadow:0 0 0 4px var(--focus-ring)}.key-row{display:flex;gap:8px}.key-row input{flex:1;min-width:0}.key-row button{width:48px;flex:0 0 48px;border:0;border-radius:17px;background:var(--surface-high);color:var(--ink);display:flex;align-items:center;justify-content:center}.key-row button .rf-icon{width:19px;height:19px}.preview{font-size:11px;color:var(--muted);word-break:break-all;margin:8px 2px 0}.hint{font-size:12px;color:var(--muted);line-height:1.6;margin-top:10px}.settings-actions{display:grid;grid-template-columns:1.2fr 1fr;gap:10px;margin:14px 2px 2px}.settings-actions button{min-height:50px;border:0;border-radius:999px;font-weight:760;letter-spacing:.02em}.save{background:var(--primary);color:var(--on-primary);box-shadow:0 8px 20px rgba(28,68,44,.18)}.test{background:var(--primary-container);color:var(--on-primary-container)}#settings-status{font-size:12px;min-height:18px;margin:10px 4px 0;color:var(--muted)}
       @media(prefers-color-scheme:dark){#frog-actions{background:rgba(29,34,30,.95);border-color:rgba(255,255,255,.08)}.action-icon{background:rgba(255,255,255,.1)}#settings{border-color:rgba(255,255,255,.08)}input,select{border-color:transparent}}
@@ -1168,7 +1168,19 @@
   }
 
   // 会被整块排除的祖先：脚本、媒体、控件本体、编辑区、隐藏区。
-  var EXCLUDED_SUBTREE_SELECTOR = "script,style,noscript,svg,canvas,video,audio,textarea,input,select,button,pre,code,[aria-hidden='true'],#rf-via-host,." + TRANSLATION_CLASS;
+  var EXCLUDED_SUBTREE_SELECTOR = "script,style,noscript,svg,canvas,video,audio,textarea,input,select,button,pre,code,#rf-via-host,." + TRANSLATION_CLASS;
+  var PANEL_SELECTOR = "nav,dialog,[role='menu'],[role='navigation'],[role='dialog'],[role='listbox'],[popover]";
+  function hiddenForReading(element) {
+    var hidden = element.closest("[aria-hidden='true']");
+    if (!hidden) return false;
+    // 页面锁定背景时可能连浮层的外壳也标为隐藏。仅允许实际位于前景的菜单越过外壳。
+    var panel = element.closest(PANEL_SELECTOR);
+    if (!panel || panel === hidden || !hidden.contains(panel) || !isVisible(panel)) return true;
+    var rect = panel.getBoundingClientRect();
+    var x = (Math.max(0,rect.left) + Math.min(innerWidth,rect.right)) / 2;
+    var y = (Math.max(0,rect.top) + Math.min(innerHeight,rect.bottom)) / 2;
+    return !panel.contains(document.elementFromPoint(x,y));
+  }
   // 只排除元素自身：界面容器（工具栏/菜单/标签页/弹窗/自定义按钮）不该吞掉里面的可读文字。
   var EXCLUDED_SELF_SELECTOR = "dialog,[role='toolbar'],[role='tablist'],[role='menu'],[role='menubar'],[role='button']";
 
@@ -1176,14 +1188,14 @@
   // 结构区域中的普通可见文字仍按叶级候选处理，避免登录页、导航标题和页脚说明漏译。
   function isExcluded(element) {
     if (isEditableElement(element)) return true;
-    if (element.closest(EXCLUDED_SUBTREE_SELECTOR)) return true;
+    if (element.closest(EXCLUDED_SUBTREE_SELECTOR) || hiddenForReading(element)) return true;
     return !!element.matches(EXCLUDED_SELF_SELECTOR);
   }
 
   // 链接、按钮等控件只翻译可见文字节点，不能替换控件本身，否则会丢失图标、事件或跳转能力。
   function isUnsafeInteractiveSegment(element) {
     if (isEditableElement(element)) return true;
-    return !!element.closest("script,style,noscript,svg,canvas,video,audio,textarea,input,select,pre,code,[aria-hidden='true'],#rf-via-host,." + TRANSLATION_CLASS);
+    return hiddenForReading(element) || !!element.closest("script,style,noscript,svg,canvas,video,audio,textarea,input,select,pre,code,#rf-via-host,." + TRANSLATION_CLASS);
   }
 
   function innermostRoots(nodes) {
@@ -1229,12 +1241,15 @@
   // 关键词分两类：
   //   data   —— 面包屑/分页/侧栏/元数据/统计：连里面的叶子文字一起跳过（数字与元数据不值得翻译）
   //   chrome —— 工具栏/菜单/标签栏/控件栏：只跳过容器本身，里面的文字标签保留给读者
-  var DATA_MARKER_RE = /(^|[\s_-])(breadcrumb|pagination|sidebar|metadata|meta-row|stats?)([\s_-]|$)/;
+  // sidebar 常用来描述整页分栏布局，不能据此排除主栏或侧栏的可读内容。
+  var DATA_MARKER_RE = /(^|[\s_-])(breadcrumb|pagination|metadata|meta-row|stats?)([\s_-]|$)/;
   var CHROME_MARKER_RE = /(^|[\s_-])(toolbar|navbar|navigation|tabs?|controls?|actions?|command|menu)([\s_-]|$)/;
 
   function markerKind(start, root) {
     var cursor=start;
     while (cursor && cursor !== root && cursor !== document.body) {
+      // 外层布局名称不能越过正文边界影响内部段落和列表。
+      if (cursor.matches("main,article,[role='main'],[role='article']")) break;
       var marker=((typeof cursor.className === "string" ? cursor.className : "") + " " + (cursor.id || "") + " " + (cursor.getAttribute("aria-label") || "")).toLowerCase();
       if (DATA_MARKER_RE.test(marker)) return "data";
       if (CHROME_MARKER_RE.test(marker)) return "chrome";
@@ -1270,7 +1285,8 @@
     var kind = markerKind(container ? element : element.parentElement, root);
     if (!kind) return false;
     if (kind === "chrome" && !container) return false;      // 工具栏里的文字标签仍然翻译
-    if (container && looksLikeProse(normalizedText(element))) return false;
+    if (element.matches("h1,h2,h3,h4,h5,h6,p,blockquote,figcaption,[role='heading']") ||
+        looksLikeProse(normalizedText(element))) return false;
     return true;
   }
 
@@ -1413,7 +1429,7 @@
       Array.prototype.forEach.call(root.querySelectorAll("a,button,[role='link'],[role='button']"), function (node) { controls.push(node); });
     });
     Array.prototype.forEach.call(controls,function (control) {
-      if (!isVisible(control) || control.closest("#rf-via-host,." + TRANSLATION_CLASS)) return;
+      if (!isVisible(control) || control.closest("#rf-via-host,." + TRANSLATION_CLASS) || hiddenForReading(control)) return;
       if (isEditableElement(control)) return;
       function visit(node) {
         if (node.nodeType === 3) {
@@ -1526,7 +1542,7 @@
 
   // 复合标题或署名区域可能同时含图片、图标、作者卡片和多层文字，逐个包装文字以保留这些组件。
   function wrapDirectProtectedText(element) {
-    if (config.mode !== "translation" || (!hasProtectedContent(element) && !element.children.length)) return;
+    if (!element.children.length) return;
     function visit(node) {
       if (node.nodeType === 3) {
         var parent=node.parentElement;
@@ -1563,7 +1579,7 @@
           if (node.closest("a,button,[role='link'],[role='button'],." + TRANSLATION_CLASS + ",." + SOURCE_SEGMENT_CLASS)) return;
           var text = (node.textContent || "").replace(/\s+/g," ").trim();
           if (text.length < 2 || text.length > 160) return;
-          node.classList.add(UI_LABEL_CLASS);
+          if (!node.classList.contains(UI_LABEL_CLASS)) node.classList.add(UI_LABEL_CLASS);
           out.push(node);
         });
       });
@@ -1580,10 +1596,13 @@
     wrapBreakSeparatedText(roots);
     roots.forEach(function (root) {
       var layoutCandidates=layoutParagraphCandidates(root);
-      if (config.mode === "translation") layoutCandidates.forEach(wrapDirectProtectedText);
       layoutCandidates.forEach(function (element) {
+        // 菜单里常同时存在触发链接、装饰文字和折叠子树，双语也要逐项处理。
+        var split = config.mode === "translation" || !!element.closest(PANEL_SELECTOR + ",[class*='dropdown'],[class*='menu']");
+        if (split) wrapDirectProtectedText(element);
+        if (split && element.children.length) return;
         // 若已拆出安全文字段，父容器不能再入队，否则仅译文模式会清空其图片、链接或嵌套结构。
-        if (config.mode !== "translation" || !element.querySelector("." + SOURCE_SEGMENT_CLASS)) add(element);
+        if (!split || !element.querySelector("." + SOURCE_SEGMENT_CLASS)) add(element);
       });
       Array.prototype.forEach.call(root.querySelectorAll("." + SOURCE_SEGMENT_CLASS),add);
     });
@@ -1600,7 +1619,7 @@
   // input 的可见按钮文字和输入提示不在文本节点中，必须按属性翻译。
   // 文本框的当前 value 可能是用户输入，绝不读取或发送；只处理 placeholder 与按钮类 value。
   function controlAttributeInfo(element) {
-    if (!element || !isVisible(element) || isEditableElement(element) || element.closest("[aria-hidden='true'],#rf-via-host")) return null;
+    if (!element || !isVisible(element) || isEditableElement(element) || hiddenForReading(element) || element.closest("#rf-via-host")) return null;
     if (element.tagName === "TEXTAREA") {
       var textareaPlaceholder=element.getAttribute("placeholder");
       return textareaPlaceholder && textareaPlaceholder.trim().length >= 2
@@ -2055,7 +2074,7 @@
   function openActions() {
     clearTimeout(tuckTimer);
     frogSummoned = true; frog.classList.remove("tucked");
-    frogActions.classList.toggle("below", frog.getBoundingClientRect().top < 125);
+    frogActions.classList.toggle("below", frog.getBoundingClientRect().top - visibleViewport().top < 125);
     frogActions.classList.add("open");
     updateActionLabels();
   }
@@ -2269,6 +2288,9 @@
     if (["scanning","translating"].indexOf(app.phase) < 0) return;
     pendingStart = false; bodyReadyHandler = null;
     app.phase = "stopping"; app.jobId++;
+    app.active = false;
+    stopObserver();
+    app.mutationScope = null;
     app.requests.forEach(function (handle) { try { if (handle.abort) handle.abort(); } catch (_) {} });
     app.requests.clear();
     app.records.forEach(function (record) { if (record.status === "running") record.status = "pending"; });
@@ -2304,9 +2326,21 @@
   //   - 脚本自己插入的译文节点与临时包装 span 必须排除，否则会自触发。
   function mutationIsRelevant(m) {
     if (m.type === "characterData") return !!(m.target && m.target.nodeValue && m.target.nodeValue.trim());
-    // 属性变化只看"会影响可翻译文字"的白名单（见 observe 的 attributeFilter）：
-    // <details open> 展开、hidden 切换、placeholder/title 改动都算内容变化；class/style 的动画噪声不算。
-    if (m.type === "attributes") return true;
+    if (m.type === "attributes") {
+      var el = m.target;
+      if (el.closest("#rf-via-host,." + TRANSLATION_CLASS + ",." + SOURCE_SEGMENT_CLASS)) return false;
+      if (m.attributeName === "class") {
+        if (el.classList.contains(UI_LABEL_CLASS)) return false;
+        return el.childNodes.length && m.oldValue !== el.getAttribute("class");
+      }
+      if (m.attributeName === "style") {
+        // 忽略滚动定位、尺寸、颜色等连续写入。
+        var visibility = /(?:^|;)\s*(?:display|visibility|opacity)\s*:[^;]*/gi;
+        return el.childNodes.length && String((m.oldValue || "").match(visibility)) !==
+          String((el.getAttribute("style") || "").match(visibility));
+      }
+      return true;
+    }
     if (m.type !== "childList") return false;
     var added = m.addedNodes;
     for (var i = 0; i < added.length; i++) {
@@ -2336,7 +2370,20 @@
         addElement(target && target.nodeType === 1 ? target : (target && target.parentElement));
         return;
       }
-      if (m.type === "attributes") { addElement(m.target); return; }
+      if (m.type === "attributes") {
+        if (m.target === document.body && m.attributeName === "class") {
+          Array.prototype.forEach.call(document.querySelectorAll(PANEL_SELECTOR + ",[class*='menu'],[class*='drawer']"),addElement);
+          return;
+        }
+        addElement(m.target);
+        if (m.attributeName === "aria-expanded" || m.attributeName === "aria-selected") {
+          // 触发按钮和面板可能相隔很远，按 ID 关联，缺少关联时检查同级菜单。
+          var ids = m.target.getAttribute("aria-controls");
+          if (ids) ids.split(/\s+/).forEach(function (id) { addElement(document.getElementById(id)); });
+          else addElement(m.target.parentElement);
+        }
+        return;
+      }
       if (m.type !== "childList") return;
       // 若这次变更只是"插入了一个元素"，扫描那个元素所在的子树就够了；
       // 只有当被打断的是文本（文本节点插入或 textContent 重写）时，才需要连同其父节点一起扫。
@@ -2360,11 +2407,12 @@
 
   // 防抖 + 最大等待：页面持续以快于防抖窗口的节奏变化时，也必须至少每 MUTATION_MAX_WAIT ms
   // 处理一次已积累的变化，否则聊天/直播弹幕/行情类页面会永远等不到扫描（防抖饥饿）。
-  function scheduleMutationScan() {
+  function scheduleMutationScan(urgent) {
     var now = Date.now();
     if (!app.mutationFirstAt) app.mutationFirstAt = now;
     var waited = now - app.mutationFirstAt;
     var delay = Math.min(MUTATION_DEBOUNCE, Math.max(0, MUTATION_MAX_WAIT - waited));
+    if (urgent) delay = Math.min(delay, 140);
     clearTimeout(app.mutationTimer);
     app.mutationTimer = setTimeout(async function () {
       app.mutationTimer = 0;
@@ -2372,6 +2420,7 @@
       if (!app.active) return;
       // 上一個任务还在跑：等它结束再扫，避免用 ++jobId 把正在进行的任务打断。
       if (isBusyPhase()) { app.rescanPending = true; scheduleMutationScan(); return; }
+      if (!app.mutationScope || !app.mutationScope.size) return;
       var roots = minimizeScanRoots(app.mutationScope);
       app.mutationScope = null;
       var jobId = ++app.jobId; setPhase("translating");
@@ -2382,27 +2431,54 @@
     }, Math.max(0, delay));
   }
 
+  // 纯 CSS 的悬停、键盘聚焦及原生 popover 展开可能没有 DOM 变更。
+  function onPanelReveal(event) {
+    var el = event.target;
+    // 双语模式下指针可能直接落在译文上，仍需向上找到原菜单。
+    if (!app.active || !el || !el.closest || el.closest("#rf-via-host")) return;
+    var root = el;
+    if (event.type === "mouseover" || event.type === "focusin") {
+      root = el.closest("li,[aria-haspopup],nav,[role='navigation'],[role='menubar'],[class*='dropdown']");
+      if (!root || (event.relatedTarget && root.contains(event.relatedTarget))) return;
+      if (root.matches("[aria-haspopup]")) root = root.parentElement;
+      if (!root || !root.querySelector("ul,ol,[role='menu'],[class*='menu'],[class*='dropdown']")) return;
+    } else if (event.type === "toggle") {
+      if (event.newState === "closed") return;
+    } else if (!/^(opacity|visibility|height|max-height|transform)$/.test(event.propertyName) ||
+               !el.matches("nav,[role='menu'],[role='dialog'],[class*='menu'],[class*='collapse'],[class*='dropdown']")) return;
+    if (!app.mutationScope) app.mutationScope = new Set();
+    app.mutationScope.add(root);
+    if (isBusyPhase()) app.rescanPending = true;
+    scheduleMutationScan(true);
+  }
+
+  var panelEvents = ["mouseover","focusin","toggle","transitionend"];
   function startObserver() {
     if (app.observer || !document.body) return;
+    panelEvents.forEach(function (name) { document.addEventListener(name,onPanelReveal,true); });
     app.observer = new MutationObserver(function (mutations) {
       if (!app.active) return;
-      if (!mutations.some(mutationIsRelevant)) return;
-      collectMutationScope(mutations);
+      var relevant = mutations.filter(mutationIsRelevant);
+      if (!relevant.length) return;
+      collectMutationScope(relevant);
+      if (!app.mutationScope.size) return;
       // 任务进行中也要安排一次"兜底扫描"：否则忙碌期间到达的变化可能没人接手。
       if (isBusyPhase()) { app.rescanPending = true; scheduleMutationScan(); return; }
-      scheduleMutationScan();
+      scheduleMutationScan(relevant.some(function (m) { return m.type === "attributes"; }));
     });
     app.observer.observe(document.body, {
       childList:true,
       subtree:true,
       characterData:true,
       attributes:true,
-      // 只观察会影响"可翻译文字"的属性，避免 class/style 的动画与选中态噪声。
-      attributeFilter:["placeholder","value","open","hidden","aria-hidden","contenteditable","title","alt"]
+      attributeOldValue:true,
+      attributeFilter:["placeholder","open","hidden","aria-hidden","contenteditable","title","alt",
+        "class","style","aria-expanded","aria-selected","data-state","data-open","inert","value"]
     });
   }
 
   function stopObserver() {
+    panelEvents.forEach(function (name) { document.removeEventListener(name,onPanelReveal,true); });
     if (app.observer) app.observer.disconnect();
     app.observer = null;
     clearTimeout(app.mutationTimer);
@@ -2425,7 +2501,7 @@
 
   // 每次打开设置都从已保存配置重新填充，未保存的编辑不会影响当前配置。
   function showSettingsStatus(text, error) { settingsStatus.textContent = text; settingsStatus.style.color = error ? "#bd443c" : ""; }
-  function openSettings() { frogSummoned=false; closeActions(); untuckFrog(false); fillForm(); showSettingsStatus("", false); settings.classList.add("open"); backdrop.classList.add("open"); }
+  function openSettings() { frogSummoned=false; closeActions(); untuckFrog(false); positionFrog(); fillForm(); showSettingsStatus("", false); settings.classList.add("open"); backdrop.classList.add("open"); }
   function closeSettings() { settings.classList.remove("open"); backdrop.classList.remove("open"); tuckFrog(1000); }
 
   async function testService() {
@@ -2438,9 +2514,26 @@
   // 拖动、贴边、半隐藏与长按交互
   // ---------------------------------------------------------------------------
 
+  // 宽表格、横向溢出和双指缩放都会使布局视口大于手机实际可见范围。
+  // fixed 元素与触摸坐标均按布局视口定位，需加上可见区域的偏移。
+  function visibleViewport() {
+    var v = window.visualViewport;
+    var doc = document.documentElement;
+    if (v && v.width && v.height) return { left:v.offsetLeft, top:v.offsetTop, width:v.width, height:v.height };
+    return { left:0, top:0, width:doc.clientWidth || innerWidth, height:doc.clientHeight || innerHeight };
+  }
   function positionFrog() {
-    var y = clamp(config.buttonY, .12, .84) * innerHeight;
-    var buttonTop = Math.round(clamp(y, 58, innerHeight - 80));
+    var view = visibleViewport();
+    var y = clamp(config.buttonY, .12, .84) * view.height;
+    var buttonTop = view.top + Math.round(clamp(y, 58, view.height - 80));
+    settings.style.left = (view.left + 8) + "px";
+    settings.style.right = "auto";
+    settings.style.width = Math.max(0, view.width - 16) + "px";
+    settings.style.bottom = (innerHeight - view.top - view.height) + "px";
+    settings.style.maxHeight = Math.min(760,view.height * .88) + "px";
+    if (drag && drag.moved) return;
+    frogDock.style.left = (view.left + (config.buttonSide === "right" ? view.width - 70 : 0)) + "px";
+    frogDock.style.right = "auto";
     frogDock.style.top = (buttonTop - 10) + "px";
     frogDock.style.width = "70px"; frogDock.style.height = "70px";
     frogDock.classList.toggle("side-left", config.buttonSide === "left");
@@ -2466,8 +2559,9 @@
     if (!drag.moved) return; if (event.cancelable) event.preventDefault();
     frogDock.classList.remove("side-left", "side-right");
     frogDock.style.width = "70px"; frogDock.style.height = "70px";
-    frogDock.style.left = clamp(point.clientX-35, -10, innerWidth-60) + "px"; frogDock.style.right = "auto";
-    frogDock.style.top = clamp(point.clientY-35, 38, innerHeight-82) + "px";
+    var view = visibleViewport();
+    frogDock.style.left = clamp(point.clientX-35, view.left-10, view.left+view.width-60) + "px"; frogDock.style.right = "auto";
+    frogDock.style.top = clamp(point.clientY-35, view.top+38, view.top+view.height-82) + "px";
     frog.style.left = "10px"; frog.style.right = "auto"; frog.style.top = "10px";
   }
   function dragEnd(event) {
@@ -2475,8 +2569,9 @@
     if (!drag) return; var wasMoved = drag.moved; var wasTucked = drag.wasTucked; var wasLongPressed = drag.longPressed; drag = null;
     if (wasLongPressed) return;
     if (wasMoved) {
-      var rect = frog.getBoundingClientRect(); var side = rect.left + rect.width/2 < innerWidth/2 ? "left" : "right";
-      saveConfig({ buttonSide:side, buttonY:clamp((rect.top+25)/innerHeight,.12,.84) }); frogDock.style.left=""; frogDock.style.right=""; positionFrog();
+      var view = visibleViewport();
+      var rect = frog.getBoundingClientRect(); var side = rect.left + rect.width/2 < view.left+view.width/2 ? "left" : "right";
+      saveConfig({ buttonSide:side, buttonY:clamp((rect.top-view.top)/view.height,.12,.84) }); positionFrog();
       tuckFrog(1400);
     } else {
       if (wasTucked) untuckFrog(true);
@@ -2501,6 +2596,15 @@
   window.addEventListener("scroll", handleReadingScroll, { passive:true });
   document.addEventListener("scroll", handleReadingScroll, true);
   window.addEventListener("resize", positionFrog);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", positionFrog);
+    window.visualViewport.addEventListener("scroll", positionFrog);
+  }
+  frog.addEventListener("touchcancel", function () {
+    clearTimeout(longPressTimer);
+    drag = null;
+    positionFrog();
+  });
 
   $("action-translate").addEventListener("click", function () {
     closeActions();

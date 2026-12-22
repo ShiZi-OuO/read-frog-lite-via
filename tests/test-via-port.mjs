@@ -1016,5 +1016,96 @@ async function createEarlyPage(automatic) {
   await page.close();
 }
 
+// 已存在的菜单只切换显示状态，外壳被标记为隐藏时仍应识别前景导航。
+for (const mode of ["translation","bilingual"]) {
+  const page = await createPage({ config:baseConfig({mode}), bodyHtml:`
+    <style>nav:not(.shown),#trigger[aria-expanded=false] ~ section,.dropdown:not(:focus-within):not(:hover) ul{display:none}</style>
+    <main><p>Welcome readers</p></main>
+    <div aria-hidden="true"><nav style="position:fixed;top:0;background:white">
+      <a href="#news">News archive</a><span aria-hidden="true">Hidden icon</span>
+      <div id="sub" style="display:none"><a href="#topic">More topics</a></div>
+    </nav></div>
+    <button id="trigger" aria-expanded="false" aria-controls="panel">Expand</button>
+    <section id="panel"><p>Remote panel content</p></section>
+    <div class="dropdown"><button>Browse</button><ul><li><a href="#">Keyboard options</a></li></ul></div>` });
+  await invokeMenu(page,"翻译当前网页");
+  await page.waitForFunction(() => document.querySelector("#rf-via-host").shadowRoot.querySelector("#frog-status").dataset.status === "ok");
+  assert.doesNotMatch((await page.evaluate(()=>window.__requestedTexts)).join(" "),/News archive|More topics|Remote panel|Keyboard options/);
+  await page.evaluate(()=>document.querySelector("nav").classList.add("shown"));
+  await page.waitForFunction(()=>document.querySelector("nav a").textContent.includes("译：News archive"));
+  await page.evaluate(()=>document.querySelector("#sub").style.display="block");
+  await page.waitForFunction(()=>document.querySelector("#sub").textContent.includes("译：More topics"));
+  await page.evaluate(()=>document.querySelector("#trigger").setAttribute("aria-expanded","true"));
+  await page.waitForFunction(()=>document.querySelector("#panel").textContent.includes("译：Remote panel"));
+  if (mode === "bilingual") await page.locator(".dropdown button .rf-via-translation").hover();
+  else await page.locator(".dropdown button").focus();
+  await page.waitForFunction(()=>document.querySelector(".dropdown ul").textContent.includes("译：Keyboard options"));
+  await page.evaluate(()=>document.querySelector("nav").classList.remove("shown"));
+  await page.waitForTimeout(250);
+  await page.evaluate(()=>document.querySelector("nav").classList.add("shown"));
+  await page.waitForTimeout(850);
+  assert.equal(await page.locator("nav a").count(),2);
+  assert.equal(await page.evaluate(()=>window.__requestedTexts.filter(x=>x==="News archive").length),1);
+  assert.equal(await page.locator("nav .rf-via-translation").count(),mode==="bilingual"?2:0);
+  assert.doesNotMatch((await page.evaluate(()=>window.__requestedTexts)).join(" "),/Hidden icon|译：/);
+  await invokeMenu(page,"恢复原文");
+  assert.equal(await page.locator("#sub a").textContent(),"More topics");
+  assert.equal(await page.locator("#sub a").getAttribute("href"),"#topic");
+  await page.close();
+}
+
+// 移动端横向溢出会放大 innerWidth / innerHeight。直接点击露出的一半，不能靠菜单命令绕过入口。
+{
+  const page = await createPage({ config:baseConfig(), bodyHtml:`
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <main style="width:650px"><p>Wide page example</p></main>` });
+  const frog = page.locator("#rf-via-host").locator("#frog");
+  assert.ok(await page.evaluate(()=>innerWidth > visualViewport.width));
+  await page.waitForFunction(()=>document.querySelector("#rf-via-host").shadowRoot.querySelector("#frog").getBoundingClientRect().left >= 364);
+  const box = await frog.boundingBox();
+  assert.ok(Math.abs(box.x-365)<2 && box.y>0 && box.y+50<844);
+  await page.touchscreen.tap(377,box.y+25);
+  await page.waitForTimeout(400);
+  assert.ok((await frog.boundingBox()).x+50<=390);
+  await page.touchscreen.tap(355,box.y+25);
+  await page.waitForFunction(()=>window.__requestCount>0);
+  // 网站抽屉收窄布局视口时，即便上次的 bottom 偏移尚未更新，关闭的设置也不能露出或挡住点击。
+  const sheet = page.locator("#rf-via-host").locator("#settings");
+  await page.locator("main").evaluate(el=>el.style.width="100%");
+  await page.waitForFunction(()=>innerWidth===390);
+  assert.deepEqual(await sheet.evaluate(el=>[getComputedStyle(el).visibility,getComputedStyle(el).pointerEvents]),["hidden","none"]);
+  await invokeMenu(page,"打开 Read Frog 设置");
+  await page.waitForTimeout(450);
+  const panel = await page.locator("#rf-via-host").locator("#settings").boundingBox();
+  assert.ok(panel.x>=0 && panel.x+panel.width<=390 && Math.abs(panel.y+panel.height-844)<2);
+  await page.locator("#rf-via-host").locator("#settings-close").click();
+  await sheet.waitFor({state:"hidden",timeout:2000});
+  await page.close();
+}
+
+// 外层布局带 sidebar 或统计标记时，正文、短标题、侧栏说明仍应独立翻译。
+for (const mode of ["translation","bilingual"]) {
+  const page = await createPage({config:baseConfig({mode}),bodyHtml:`
+    <div class="layout with-sidebar">
+      <h1>Internships</h1>
+      <main><p>Learning experiences for students.</p><p>Applications are welcome.</p>
+        <a href="#details">Program details</a></main>
+      <aside class="sidebar"><div>Related programs</div></aside>
+    </div>
+    <div class="stats-layout"><article><ul><li>Training opportunities</li></ul></article></div>
+    <div class="metadata"><div>163 lines</div></div>`});
+  await invokeMenu(page,"翻译当前网页");
+  await page.waitForFunction(()=>document.querySelector("#rf-via-host").shadowRoot.querySelector("#frog-status").dataset.status === "ok");
+  const texts = await page.evaluate(()=>window.__requestedTexts);
+  for (const text of ["Internships","Learning experiences for students.","Applications are welcome.","Program details","Related programs","Training opportunities"]) {
+    assert.ok(texts.includes(text),text);
+    assert.ok((await page.locator("body").innerText()).includes("译："+text),text);
+  }
+  assert.ok(!texts.includes("163 lines"));
+  await invokeMenu(page,"恢复原文");
+  assert.equal(await page.locator("h1").textContent(),"Internships");
+  await page.close();
+}
+
 await browser.close();
-console.log("Read Frog Via 1.2.1 tests: ok");
+console.log("Read Frog Via 1.2.2 tests: ok");
