@@ -1107,5 +1107,41 @@ for (const mode of ["translation","bilingual"]) {
   await page.close();
 }
 
+// 限行标题的译文必须处于可视区域，图标按钮内中英文共享一列。
+{
+  const page = await createPage({config:baseConfig(),bodyHtml:`
+    <style>
+      .card{display:flex;flex-direction:column;width:180px;overflow:hidden}
+      .headline{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:20px}
+      .compact{width:145px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+      .badge{display:inline-flex;align-items:center;white-space:nowrap;width:150px;overflow:hidden;gap:5px}
+      .badge svg{flex:none}
+    </style>
+    <div class="card"><div class="headline"><a href="#story">A long headline about the latest manufacturing updates and new developments around the world</a></div></div>
+    <a class="badge" href="#store"><svg width="18" height="18"></svg>Available On The App Store</a>
+    <div class="card"><div class="compact">Another lengthy announcement about science</div></div>`});
+  const original = await page.locator(".card,.badge").evaluateAll(nodes=>nodes.map(n=>n.outerHTML));
+  await invokeMenu(page,"翻译当前网页");
+  await page.waitForFunction(()=>document.querySelectorAll(".rf-via-translation").length===3);
+  for (const selector of [".headline",".compact",".badge"]) {
+    assert.ok(await page.locator(selector).evaluate(el=>{
+      const text=el.querySelector(".rf-via-translation").getBoundingClientRect();
+      const box=el.getBoundingClientRect();
+      return text.width>85 && text.bottom<=box.bottom+1 && text.right<=box.right+1 &&
+        el.scrollHeight<=el.clientHeight+1 && el.scrollWidth<=el.clientWidth+1;
+    }),selector);
+  }
+  await page.locator(".badge .rf-via-translation").click();
+  assert.equal(await page.evaluate(()=>location.hash),"#store");
+  await invokeMenu(page,"打开 Read Frog 设置");
+  const host=page.locator("#rf-via-host");
+  await host.locator("#mode").selectOption("translation");
+  await host.locator("#save").click();
+  assert.equal(await page.locator("[data-rf-unclamp],[data-rf-stack],.rf-via-translation").count(),0);
+  await invokeMenu(page,"恢复原文");
+  assert.deepEqual(await page.locator(".card,.badge").evaluateAll(nodes=>nodes.map(n=>n.outerHTML)),original);
+  await page.close();
+}
+
 await browser.close();
-console.log("Read Frog Via 1.2.2 tests: ok");
+console.log("Read Frog Via 1.2.3 tests: ok");

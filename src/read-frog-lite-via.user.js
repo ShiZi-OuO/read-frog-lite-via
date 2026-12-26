@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Read Frog Lite for Via
 // @namespace    https://github.com/ShiZi-OuO/read-frog-lite-via
-// @version      1.2.2
+// @version      1.2.3
 // @description  为 Via 优化的移动端网页翻译：渐进式翻译、原文切换、自动翻译与多服务支持
 // @author       Read Frog contributors; Modified for Via Browser by shizi
 // @license      GPL-3.0-only
@@ -140,7 +140,7 @@
   // 配置与持久化状态
   // ---------------------------------------------------------------------------
 
-  var VERSION = "1.2.2";
+  var VERSION = "1.2.3";
   var CONFIG_KEY = "read_frog_via_config_v2";
   var OLD_CONFIG_KEY = "read_frog_via_config_v1";
   var TRANSLATION_CACHE_KEY = "read_frog_via_translation_cache_v1";
@@ -401,6 +401,17 @@
     a:hover .${TRANSLATION_CLASS}[data-rf-interactive='1'],a:focus-visible .${TRANSLATION_CLASS}[data-rf-interactive='1']{
       text-decoration-line:underline!important;text-decoration-thickness:from-font!important;
       text-underline-offset:.12em!important
+    }
+    [data-rf-unclamp]{
+      -webkit-line-clamp:unset!important;line-clamp:none!important;text-overflow:clip!important;
+      white-space:normal!important;overflow-wrap:anywhere!important;height:auto!important;max-height:none!important
+    }
+    [data-rf-unclamp] > .${TRANSLATION_CLASS}{display:block!important;line-height:1.35!important}
+    .${INTERACTIVE_SEGMENT_CLASS}[data-rf-stack]{
+      min-width:0!important;white-space:normal!important;overflow-wrap:break-word!important;line-height:1.25!important
+    }
+    .${INTERACTIVE_SEGMENT_CLASS}[data-rf-stack] > .${TRANSLATION_CLASS}{
+      display:block!important;margin:0.16em 0 0!important;line-height:1.3!important;word-break:normal!important
     }
     .${TRANSLATION_CLASS}[data-rf-error='1']{
       margin:.35em 0!important;padding:.25em 0 .25em .65em!important;
@@ -1646,6 +1657,7 @@
   function discardDetachedRecords() {
     app.records.forEach(function (record, element) {
       if (element.isConnected) return;
+      releaseLayout(record);
       app.retryQueue.delete(record);
       app.records.delete(element);
     });
@@ -1700,6 +1712,7 @@
 
   // 丢弃过期渲染，但绝不把旧原文写回页面（页面可能已经替换了内容）。
   function resetRecordSource(record) {
+    releaseLayout(record);
     if (record.node && record.node.parentNode) record.node.parentNode.removeChild(record.node);
     record.node = null;
     record.originalFragment = null;
@@ -1968,8 +1981,46 @@
     record.element.textContent = record.renderedText;
   }
 
+  // 同一个限行容器可能包含多个译文，最后一条移除时才恢复网站的样式。
+  var expandedLabels = new WeakMap();
+  function releaseLayout(record) {
+    if (record.stacked) {
+      record.element.removeAttribute("data-rf-stack");
+      record.stacked = false;
+    }
+    (record.expanded || []).forEach(function (el) {
+      var count = expandedLabels.get(el) - 1;
+      if (count) expandedLabels.set(el,count);
+      else { expandedLabels.delete(el); el.removeAttribute("data-rf-unclamp"); }
+    });
+    record.expanded = null;
+  }
+
+  function prepareBilingualLayout(record) {
+    var source = record.element, parent = source.parentElement;
+    // 只处理文字附近的限行框，不展开整张卡片、轮播或滚动容器。
+    for (var el = source, depth = 0; el && el !== document.body && depth < 5; el = el.parentElement, depth++) {
+      var css = getComputedStyle(el);
+      if (expandedLabels.has(el) || parseInt(css.webkitLineClamp,10) > 0 ||
+          (css.textOverflow === "ellipsis" && css.overflowX !== "visible")) {
+        if (!record.expanded) record.expanded = [];
+        record.expanded.push(el);
+        expandedLabels.set(el,(expandedLabels.get(el) || 0) + 1);
+        el.setAttribute("data-rf-unclamp","");
+      }
+    }
+    if (!record.synthetic || !record.interactive || !parent) return;
+    var layout = getComputedStyle(parent);
+    if ((/flex$/.test(layout.display) && layout.flexDirection.indexOf("row") === 0) || /grid$/.test(layout.display)) {
+      // 原文和译文共用一个布局单元，避免图标、原文和译文争抢同一行。
+      source.setAttribute("data-rf-stack","");
+      record.stacked = true;
+    }
+  }
+
   function renderRecord(record) {
     if (!record.element.isConnected) return;
+    releaseLayout(record);
     showSource(record);
     if (record.node) record.node.remove();
     record.node = null;
@@ -1980,11 +2031,13 @@
       return;
     }
     record.node = makeTranslationNode(record, record.status === "failed" ? record.error : null);
-    if (record.placement === "inner-block" || record.placement === "inner-inline") record.element.appendChild(record.node);
+    if (!record.attributeName) prepareBilingualLayout(record);
+    if (record.stacked || record.placement === "inner-block" || record.placement === "inner-inline") record.element.appendChild(record.node);
     else record.element.insertAdjacentElement("afterend", record.node);
   }
 
   function clearRecordRendering(record) {
+    releaseLayout(record);
     showSource(record);
     if (record.node) record.node.remove();
     record.node = null;
