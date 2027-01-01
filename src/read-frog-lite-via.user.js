@@ -526,7 +526,7 @@
         <div class="settings-actions"><button id="save" class="save">保存设置</button><button id="test" class="test">测试服务</button></div><div id="settings-status"></div>
         <div class="section"><button id="check-update" class="test">检查更新</button>
           <label class="site-auto"><span class="site-auto-copy"><span class="site-auto-title">自动检查更新</span></span><input type="checkbox" id="auto-update"><span class="site-auto-switch"></span></label>
-          <div class="hint" id="update-info" role="status">每天检查一次，GitHub 不可用时尝试 jsDelivr 镜像。不发送网页内容。</div>
+          <div class="hint" id="update-info" role="status">每 3 小时检查一次，失败后 10 分钟重试。此开关不影响 Via 自带更新。</div>
         </div>
       </section>
     </div>`);
@@ -2688,6 +2688,8 @@
   function showSettingsStatus(text, error) { settingsStatus.textContent = text; settingsStatus.style.color = error ? "#bd443c" : ""; }
   // 更新只读取固定仓库的正式发布信息。版本和说明仅作文本展示，不运行下载的代码。
   var updateKey = "read_frog_via_release_v1", day = 86400000;
+  // 使用新的检查记录，避免旧版预写的 24 小时缓存压制首次检查；保留开关和稍后提醒。
+  var checkKey=updateKey+"_check2", intervalMs=3*3600000, retryMs=10*60000, checkTimer;
   var repo = "ShiZi-OuO/read-frog-lite-via";
   var mirrorBase="https://cdn.jsdelivr.net/gh/"+repo+"@";
   var release = $("release"), tip = document.createElement("button"), updateTimer;
@@ -2699,21 +2701,21 @@
   var autoCheck=$("auto-update"), checkButton=$("check-update"), updateInfo=$("update-info");
   autoCheck.checked=gmGet(updateKey+"_enabled",true)!==false;
 
-  function newerVersion(v) {
+  function newerVersion(v,base) {
     if (typeof v!=="string" || !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(v)) return false;
-    var a=v.split("."), b=VERSION.split(".");
+    var a=v.split("."), b=(base || VERSION).split(".");
     for (var i=0;i<3;i++) if (+a[i]!==+b[i]) return +a[i]>+b[i];
     return false;
   }
   function announceUpdate(info,manual) {
     if (!info || !newerVersion(info.version)) return;
     available=info;
-    checkButton.textContent="查看更新 · v"+info.version;
+    if (!checking) checkButton.textContent="重新检查 · v"+info.version+" 可用";
     var label="发现新版本 v"+info.version;
     tip.setAttribute("aria-label",label);
     tip.querySelector("span").textContent=label;
-    if (manual) { if (settings.classList.contains("open")) openRelease(); return; }
-    if (!autoCheck.checked || gmGet(updateKey+"_later",0)>Date.now()) return;
+    if (manual && settings.classList.contains("open")) openRelease();
+    if (!autoCheck.checked || gmGet(updateKey+"_later",0)>Date.now()) { tip.hidden=true; return; }
     tip.hidden=false;
     var seen=gmGet(updateKey+"_seen","")===info.version;
     tip.classList.toggle("small",!!seen || isBusyPhase() || !!drag || settings.classList.contains("open"));
@@ -2742,27 +2744,49 @@
     release.hidden=true;
     settings.style.visibility="";
     if (!settings.classList.contains("open")) backdrop.classList.remove("open");
-    if (snooze) { gmSet(updateKey+"_later",Date.now()+day); tip.hidden=true; }
+    if (snooze) { gmSet(updateKey+"_later",Date.now()+day); tip.hidden=true; scheduleCheck(); }
     tip.classList.add("small");
+  }
+  // 后台标签不轮询；回到页面后按共享记录判断是否到期。存储不可用时沿用本页计时。
+  var localCheck=null;
+  function scheduleCheck() {
+    clearTimeout(checkTimer);
+    if (!autoCheck.checked || document.hidden) return;
+    var now=Date.now(), cached=gmGet(checkKey,null) || localCheck;
+    var due=cached && cached.time<=now ? cached.time+(cached.failed?retryMs:intervalMs) : now;
+    var later=Number(gmGet(updateKey+"_later",0));
+    if (later>now && available) due=Math.min(due,later);
+    checkTimer=setTimeout(function(){checkRelease(false);},Math.max(500,due-now));
   }
   function checkRelease(manual) {
     if (checking || (!manual && !autoCheck.checked)) return;
-    var cached=gmGet(updateKey,null), now=Date.now();
-    if (!manual && cached && now>=cached.time && now-cached.time<day) { announceUpdate(cached,false); return; }
+    var cached=gmGet(checkKey,null) || localCheck, now=Date.now();
+    // 失败、镜像滞后或重新打开页面时，不丢弃已确认的新版。
+    var known=cached || gmGet(updateKey,null);
+    if (known && newerVersion(known.version) && (!available || newerVersion(known.version,available.version))) available=known;
+    if (!manual) {
+      if (document.hidden) return;
+      if (available) announceUpdate(available,false);
+      if (cached && now>=cached.time && now-cached.time<(cached.failed?retryMs:intervalMs)) { scheduleCheck(); return; }
+    }
+    clearTimeout(checkTimer);
     checking=true;
     checkButton.disabled=true;
     checkButton.textContent="正在检查…";
-    if (!manual) gmSet(updateKey,{time:now});
+    if (manual) updateInfo.textContent="正在获取最新版本…";
     function finish(info) {
       checking=false; checkButton.disabled=false; checkButton.textContent="检查更新";
-      if (!info) {
-        if (manual) updateInfo.textContent="GitHub 和镜像均不可用，请稍后重试。";
-        return;
-      }
-      gmSet(updateKey,info);
-      if (newerVersion(info.version)) {
-        if (manual || autoCheck.checked) announceUpdate(info,manual);
-      } else if (manual) updateInfo.textContent=info.mirror?"镜像暂未发现新版，可能有同步延迟。":"当前已是最新版本 · v"+VERSION;
+      var shared=gmGet(checkKey,null);
+      if (shared && newerVersion(shared.version) && (!available || newerVersion(shared.version,available.version))) available=shared;
+      var stale=info && (newerVersion(VERSION,info.version) || (available && newerVersion(available.version,info.version)));
+      var best=stale || !info ? available : info;
+      localCheck={time:Date.now(),failed:!info || !!stale,version:best?best.version:VERSION,
+        notes:best?best.notes:"",mirror:!!(best && best.mirror)};
+      gmSet(checkKey,localCheck);
+      if (manual) updateInfo.textContent=!info?"查询失败，请稍后重试。":stale?"版本信息尚未同步。":
+        newerVersion(info.version)?"发现新版 v"+info.version:info.mirror?"镜像暂未发现新版。":"当前已是最新版本 · v"+VERSION;
+      if (newerVersion(localCheck.version)) announceUpdate(localCheck,manual && !!info && !stale);
+      scheduleCheck();
     }
     readUpdate("https://api.github.com/repos/"+repo+"/releases/latest",4000,function(raw){
       var data;
@@ -2772,12 +2796,33 @@
         finish({time:now,version:String(data.tag_name).slice(1),notes:String(data.body || "").slice(0,3000)});
         return;
       }
-      // 读取镜像最新标签的日志，不读可能包含未发布内容的 main 分支。
+      // jsDelivr 的版本索引和文件缓存可能不同步，分别查询并核对指定标签的日志。
       checkButton.textContent="正在检查镜像…";
-      readUpdate(mirrorBase+"latest/CHANGELOG.md",6500,function(md){
+      function parseLog(md){
         var parts=md.replace(/\r/g,"").split(/^## +/m,3);
         var match=parts[0].trim().startsWith("# Changelog") && /^v(\d{1,6}\.\d{1,6}\.\d{1,6})[ \t]*(?:\n|$)/.exec(parts[1]);
-        finish(match?{time:now,version:match[1],notes:parts[1].slice(match[0].length).trim().slice(0,3000),mirror:true}:null);
+        return match?{version:match[1],notes:parts[1].slice(match[0].length).trim().slice(0,3000),mirror:true}:null;
+      }
+      var left=2, log=null, resolved=null, pendingTag="";
+      function combine(){
+        if (--left) return;
+        var best=resolved && (!log || newerVersion(resolved.version,log.version)) ? resolved : log;
+        // 有更高标签却取不到对应日志时短暂退避，不把旧日志当成最新版本。
+        finish(best && !newerVersion(pendingTag,best.version) ? best : null);
+      }
+      readUpdate(mirrorBase+"latest/CHANGELOG.md",6500,function(md){log=parseLog(md);combine();});
+      readUpdate("https://data.jsdelivr.com/v1/package/resolve/gh/"+repo+"@latest",4000,function(rawVersion){
+        var v;
+        try { v=JSON.parse(rawVersion).version; } catch (_) {}
+        // 索引与已安装版本相同时，无需再取旧日志证明当前版本存在。
+        if (v===VERSION) { resolved={version:v,notes:"",mirror:true}; combine(); return; }
+        if (!newerVersion(v) || (log && !newerVersion(v,log.version))) { combine(); return; }
+        pendingTag=v;
+        readUpdate(mirrorBase+"v"+v+"/CHANGELOG.md",6500,function(md){
+          var exact=parseLog(md);
+          if (exact && exact.version===v) resolved=exact;
+          combine();
+        });
       });
     });
   }
@@ -2802,10 +2847,10 @@
   }
   tip.addEventListener("click",openRelease);
   $("later").addEventListener("click",function(){closeRelease(true);});
-  checkButton.addEventListener("click",function(){if(available)openRelease();else checkRelease(true);});
+  checkButton.addEventListener("click",function(){checkRelease(true);});
   autoCheck.addEventListener("change",function(){
     gmSet(updateKey+"_enabled",autoCheck.checked);
-    if (autoCheck.checked) checkRelease(false); else tip.hidden=true;
+    if (autoCheck.checked) checkRelease(false); else { clearTimeout(checkTimer); tip.hidden=true; }
   });
   function openSettings() { frogSummoned=false; closeActions(); untuckFrog(false); positionFrog(); fillForm(); showSettingsStatus("", false); settings.classList.add("open"); backdrop.classList.add("open"); }
   function closeSettings() { settings.classList.remove("open"); backdrop.classList.remove("open"); tuckFrog(1000); }
@@ -2957,6 +3002,11 @@
   }
   fillForm(); positionFrog(); updateFrogState(); frog.classList.add("tucked");
   setTimeout(startAutomaticTranslation, 280);
-  if (typeof GM_getValue==="function" && typeof GM_setValue==="function") setTimeout(function(){checkRelease(false);},3500);
+  // 缺少 GM 接口时由 gmGet/gmSet 按站点存储，网络层回退到 fetch。
+  checkTimer=setTimeout(function(){checkRelease(false);},3500);
+  document.addEventListener("visibilitychange",function(){
+    if (document.hidden) clearTimeout(checkTimer);
+    else checkRelease(false);
+  });
   }
 })();
