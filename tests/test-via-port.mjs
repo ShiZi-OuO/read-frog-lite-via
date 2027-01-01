@@ -41,7 +41,16 @@ async function createPage({ oldConfig = null, config = null, translationCache = 
         window.__checks=(window.__checks||0)+1;
         window.__checkUrl=options.url;
         if (window.__fallback) {
+          if (options.url.startsWith("https://data.jsdelivr.com/")) {
+            options.onload({status:200,responseText:'{"version":"1.10.0"}'});
+            return {};
+          }
           if (options.url.startsWith("https://cdn.jsdelivr.net/")) {
+            // 模拟最新版日志仍停留在旧版，只有指定版本地址已同步。
+            if (options.url.includes("@latest/")) {
+              options.onload({status:200,responseText:"# Changelog\n## v1.2.3\n旧缓存"});
+              return {};
+            }
             options.onload({status:200,responseText:"# Changelog\r\n\r\n## v1.10.0\r\n镜像说明\r\n## v1.2.4\r\n旧内容"});
             return {};
           }
@@ -1224,8 +1233,8 @@ for (const mode of ["translation","bilingual"]) {
   const page=await createPage({config:baseConfig()});
   await page.evaluate(()=>window.__fallback=true);
   await page.locator("#update-tip").tap({timeout:7000});
-  assert.equal(await page.evaluate(()=>window.__checks),2);
-  assert.equal(await page.evaluate(()=>window.__checkUrl),"https://cdn.jsdelivr.net/gh/ShiZi-OuO/read-frog-lite-via@latest/CHANGELOG.md");
+  assert.equal(await page.evaluate(()=>window.__checks),4);
+  assert.equal(await page.evaluate(()=>window.__checkUrl),"https://cdn.jsdelivr.net/gh/ShiZi-OuO/read-frog-lite-via@v1.10.0/CHANGELOG.md");
   assert.equal(await page.locator("#release-notes").innerText(),"镜像说明");
   assert.equal(await page.locator("#get-update").getAttribute("href"),"https://cdn.jsdelivr.net/gh/ShiZi-OuO/read-frog-lite-via@v1.10.0/src/read-frog-lite-via.user.js");
   assert.equal(await page.locator("#alt-update").getAttribute("href"),"https://github.com/ShiZi-OuO/read-frog-lite-via/releases/download/v1.10.0/read-frog-lite-via.user.js");
