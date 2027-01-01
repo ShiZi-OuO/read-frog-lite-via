@@ -1,7 +1,9 @@
 // ==UserScript==
 // @name         Read Frog Lite for Via
 // @namespace    https://github.com/ShiZi-OuO/read-frog-lite-via
-// @version      1.2.3
+// @version      1.2.4
+// @downloadURL  https://github.com/ShiZi-OuO/read-frog-lite-via/releases/latest/download/read-frog-lite-via.user.js
+// @updateURL    https://github.com/ShiZi-OuO/read-frog-lite-via/releases/latest/download/read-frog-lite-via.user.js
 // @description  为 Via 优化的移动端网页翻译：渐进式翻译、原文切换、自动翻译与多服务支持
 // @author       Read Frog contributors; Modified for Via Browser by shizi
 // @license      GPL-3.0-only
@@ -140,7 +142,7 @@
   // 配置与持久化状态
   // ---------------------------------------------------------------------------
 
-  var VERSION = "1.2.3";
+  var VERSION = "1.2.4";
   var CONFIG_KEY = "read_frog_via_config_v2";
   var OLD_CONFIG_KEY = "read_frog_via_config_v1";
   var TRANSLATION_CACHE_KEY = "read_frog_via_translation_cache_v1";
@@ -380,7 +382,7 @@
     }
   }
 
-  addPageStyle(`
+  var translationStyles = `
     .${TRANSLATION_CLASS}{
       display:block!important;font:inherit!important;line-height:1.66!important;
       white-space:pre-wrap!important;overflow-wrap:anywhere!important;color:inherit!important
@@ -413,6 +415,20 @@
     .${INTERACTIVE_SEGMENT_CLASS}[data-rf-stack] > .${TRANSLATION_CLASS}{
       display:block!important;margin:0.16em 0 0!important;line-height:1.3!important;word-break:normal!important
     }
+    [data-rf-fit-control]{
+      height:auto!important;max-height:none!important;min-width:0!important;
+      white-space:normal!important;line-height:1.3!important;box-sizing:border-box!important
+    }
+    [data-rf-fit-control] .${INTERACTIVE_SEGMENT_CLASS}{
+      min-width:min-content!important;white-space:normal!important;word-break:normal!important;
+      overflow-wrap:normal!important;line-height:1.3!important
+    }
+    [data-rf-fit-control] .${TRANSLATION_CLASS}[data-rf-interactive='1']{
+      display:block!important;margin:.15em 0 0!important;overflow-wrap:break-word!important;
+      word-break:normal!important;line-height:1.3!important
+    }
+    [data-rf-wrap-actions]{flex-wrap:wrap!important;height:auto!important;max-height:none!important}
+    [data-rf-wrap-actions] > [data-rf-fit-control]{flex:1 1 auto!important;min-width:min-content!important;max-width:100%!important}
     .${TRANSLATION_CLASS}[data-rf-error='1']{
       margin:.35em 0!important;padding:.25em 0 .25em .65em!important;
       border-left:2px solid #c94c43!important;background:transparent!important;
@@ -427,7 +443,8 @@
       .${TRANSLATION_CLASS}[data-rf-style='annotation']{border-left-color:#55c58a!important}
       .${TRANSLATION_CLASS}[data-rf-error='1']{color:#ffaaa4!important}
     }
-  `);
+  `;
+  addPageStyle(translationStyles);
 
   var languageOptions = LANGUAGES.map(function (item) { return "<option value='" + item[0] + "'>" + item[1] + "</option>"; }).join("") + "<option value='custom'>其他语言代码…</option>";
   function lineIcon(body, extraClass) { return '<svg class="rf-icon' + (extraClass ? ' ' + extraClass : '') + '" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + body + '</svg>'; }
@@ -462,11 +479,35 @@
       .grab{width:34px;height:4px;border-radius:99px;background:var(--outline);margin:2px auto 12px}.head{display:flex;justify-content:space-between;align-items:center;min-height:72px;padding:4px 4px 8px 8px}.head-copy{min-width:0}.title{font-size:21px;font-weight:780;letter-spacing:-.025em}.sub{font-size:12px;color:var(--muted);margin-top:3px}.hero-art{position:relative;width:82px;height:58px;flex:0 0 82px;margin-left:auto;margin-right:8px;overflow:hidden;border-radius:22px;background:linear-gradient(155deg,var(--primary-container),var(--surface-high))}.hero-sun{position:absolute;width:17px;height:17px;border-radius:50%;right:12px;top:9px;background:#f3c982}.hero-hill{position:absolute;width:78px;height:42px;border-radius:50%;left:-18px;bottom:-23px;background:var(--leaf2);opacity:.6}.hero-pond{position:absolute;width:48px;height:19px;border-radius:50%;right:-8px;bottom:3px;background:rgba(115,169,183,.48)}.hero-frog{position:absolute;left:29px;bottom:10px;width:25px;height:21px;border-radius:48% 48% 44% 44%;background:var(--primary)}.hero-frog:before,.hero-frog:after{content:"";position:absolute;top:-5px;width:9px;height:9px;border-radius:50%;background:var(--primary)}.hero-frog:before{left:2px}.hero-frog:after{right:2px}.icon-btn{border:0;background:var(--surface-container);border-radius:50%;width:42px;height:42px;color:var(--ink);display:flex;align-items:center;justify-content:center}.icon-btn .rf-icon{width:21px;height:21px}
       .section{margin-top:12px;padding:16px;background:var(--surface-container);border-radius:26px}.section:first-of-type{margin-top:4px}.section-title{font-size:13px;font-weight:780;color:var(--primary);letter-spacing:.025em;margin-bottom:10px}label{display:block;font-size:12px;font-weight:680;color:var(--muted);margin:12px 2px 6px}input,select{width:100%;min-height:50px;border:1px solid transparent;border-radius:18px;background:var(--surface);color:var(--ink);padding:10px 14px;font-size:15px;outline:none;transition:border-color .18s ease,box-shadow .18s ease,background .18s ease}input:focus,select:focus{border-color:var(--primary);background:var(--surface);box-shadow:0 0 0 4px var(--focus-ring)}#custom-language{display:none;margin-top:7px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.site-auto{display:flex;align-items:center;gap:12px;margin:14px 0 0;padding:12px 14px;background:var(--surface);border-radius:20px;cursor:pointer}.site-auto-copy{flex:1;min-width:0}.site-auto-title{font-size:14px;font-weight:760;color:var(--ink)}.site-auto-host{margin-top:3px;font-size:11px;font-weight:560;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.site-auto input{position:absolute;opacity:0;width:1px;min-height:1px;padding:0}.site-auto-switch{position:relative;width:48px;height:28px;flex:0 0 48px;border-radius:999px;background:var(--outline);transition:background .2s ease}.site-auto-switch:after{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--surface);box-shadow:0 2px 5px rgba(20,35,26,.22);transition:transform .24s cubic-bezier(.2,.8,.2,1),background .2s ease}.site-auto input:checked+.site-auto-switch{background:var(--primary)}.site-auto input:checked+.site-auto-switch:after{transform:translateX(20px);background:var(--on-primary)}.site-auto input:focus-visible+.site-auto-switch{box-shadow:0 0 0 4px var(--focus-ring)}.key-row{display:flex;gap:8px}.key-row input{flex:1;min-width:0}.key-row button{width:48px;flex:0 0 48px;border:0;border-radius:17px;background:var(--surface-high);color:var(--ink);display:flex;align-items:center;justify-content:center}.key-row button .rf-icon{width:19px;height:19px}.preview{font-size:11px;color:var(--muted);word-break:break-all;margin:8px 2px 0}.hint{font-size:12px;color:var(--muted);line-height:1.6;margin-top:10px}.settings-actions{display:grid;grid-template-columns:1.2fr 1fr;gap:10px;margin:14px 2px 2px}.settings-actions button{min-height:50px;border:0;border-radius:999px;font-weight:760;letter-spacing:.02em}.save{background:var(--primary);color:var(--on-primary);box-shadow:0 8px 20px rgba(28,68,44,.18)}.test{background:var(--primary-container);color:var(--on-primary-container)}#settings-status{font-size:12px;min-height:18px;margin:10px 4px 0;color:var(--muted)}
       @media(prefers-color-scheme:dark){#frog-actions{background:rgba(29,34,30,.95);border-color:rgba(255,255,255,.08)}.action-icon{background:rgba(255,255,255,.1)}#settings{border-color:rgba(255,255,255,.08)}input,select{border-color:transparent}}
-      @media(prefers-reduced-motion:reduce){*{transition:none!important}#frog-loader:after{animation:none!important}}
+      #update-tip{position:absolute;right:8px;bottom:65px;display:flex;align-items:center;justify-content:center;gap:6px;overflow:hidden;white-space:nowrap;background:var(--primary-container);color:var(--on-primary-container);height:40px;width:174px;border:0;border-radius:24px;font-size:13px;font-weight:700;box-shadow:0 3px 14px #15291826;pointer-events:auto;transition:width .45s ease,height .45s ease,bottom .45s ease}
+      .side-left #update-tip{right:auto;left:8px}
+      #update-tip.small{width:26px;height:26px;bottom:49px;gap:0;padding:0}
+      #update-tip.small span{display:none}
+      #update-tip.small .rf-icon{width:16px;height:16px;flex-basis:16px}
+      #update-tip[hidden],#release[hidden],#frog-actions.open ~ #update-tip{display:none}
+      #release{pointer-events:auto;position:fixed;z-index:2147483647;overflow:auto;background:var(--surface);border-radius:30px;padding:18px 20px 20px;box-shadow:0 12px 36px #122a2026;animation:rf-rise .28s ease-out}
+      @keyframes rf-rise{from{opacity:0;transform:translateY(24px)}}
+      #release .release-mark{background:var(--primary-container);color:var(--on-primary-container);display:grid;place-items:center;width:46px;height:46px;border-radius:17px}
+      #release h2{font-size:21px;margin:16px 0 2px}
+      #release-notes{white-space:pre-line;font-size:14px;line-height:1.65;overflow-wrap:anywhere;margin:16px 0;padding:14px;background:var(--surface-container);border-radius:20px}
+      #release a,#release button,#check-update{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:24px;border:0;text-decoration:none;font-size:14px;font-weight:700}
+      #release a{gap:6px}#check-update{width:100%}
+      #release .settings-actions{grid-template-columns:1fr 1fr}
+      #later{margin:6px auto 0;background:transparent;color:var(--muted);padding:0 20px}
+      @media(prefers-reduced-motion:reduce){*{transition:none!important}#frog-loader:after,#release{animation:none!important}}
     </style>
     <div class="rf-ui">
       <div id="frog-dock"><button id="frog" aria-label="打开 Read Frog"><span id="frog-icon">${UI_ICONS.frog}</span><span id="frog-loader" aria-hidden="true"></span><span id="frog-status" aria-hidden="true"></span></button><div id="frog-actions" aria-label="Read Frog 功能"><button id="action-translate"><span class="action-icon">${UI_ICONS.translate}</span><span class="action-label">翻译</span></button><button id="action-mode"><span class="action-icon">${UI_ICONS.mode}</span><span class="action-label">译文</span></button><button id="action-restore"><span class="action-icon">${UI_ICONS.restore}</span><span class="action-label">恢复</span></button><button id="action-settings"><span class="action-icon">${UI_ICONS.settings}</span><span class="action-label">设置</span></button></div></div>
       <div id="backdrop"></div>
+      <section id="release" hidden role="dialog" aria-labelledby="release-title">
+        <div class="release-mark"></div>
+        <h2 id="release-title">发现新版本</h2>
+        <div class="sub" id="release-version"></div>
+        <div id="release-notes"></div>
+        <div class="hint">下载慢时可换另一条线路。按 Via 提示安装，若只下载了文件，请在脚本管理中导入。</div>
+        <div class="settings-actions"><a class="save" id="get-update" target="_blank" rel="noopener noreferrer"></a><a class="test" id="alt-update" target="_blank" rel="noopener noreferrer"></a></div>
+        <button id="later">稍后提醒</button>
+      </section>
       <section id="settings" aria-label="Read Frog 设置">
         <div class="grab"></div><div class="head"><div class="head-copy"><div class="title">Read Frog Lite</div><div class="sub">安静、轻盈地阅读 · ${VERSION}</div></div><div class="hero-art" aria-hidden="true"><span class="hero-sun"></span><span class="hero-hill"></span><span class="hero-pond"></span><span class="hero-frog"></span></div><button id="settings-close" class="icon-btn" aria-label="关闭设置">${UI_ICONS.close}</button></div>
         <div class="section"><div class="section-title">阅读偏好</div>
@@ -483,6 +524,10 @@
         </div>
         <div class="section"><div class="section-title">性能</div><div class="grid"><div><label for="batch">每批段落</label><input id="batch" type="number" min="1" max="10"></div><div><label for="concurrency">并发请求</label><input id="concurrency" type="number" min="1" max="4"></div></div></div>
         <div class="settings-actions"><button id="save" class="save">保存设置</button><button id="test" class="test">测试服务</button></div><div id="settings-status"></div>
+        <div class="section"><button id="check-update" class="test">检查更新</button>
+          <label class="site-auto"><span class="site-auto-copy"><span class="site-auto-title">自动检查更新</span></span><input type="checkbox" id="auto-update"><span class="site-auto-switch"></span></label>
+          <div class="hint" id="update-info" role="status">每天检查一次，GitHub 不可用时尝试 jsDelivr 镜像。不发送网页内容。</div>
+        </div>
       </section>
     </div>`);
   // 完整界面接管最早显示的同一个按钮，避免重新绘制时出现两个青蛙或闪白。
@@ -1598,6 +1643,33 @@
     return out;
   }
 
+  // 第三方卡片可能把链接放在开放的 Shadow DOM 中。仅收集可见标题和链接，
+  // 不跨 iframe，也不访问输入框或编辑器内部。
+  var widgetStyles = new Map();
+  function collectWidgetLinks(roots, add) {
+    function inspect(el) {
+      var tree = el.shadowRoot;
+      if (!tree || el === host || isEditableElement(el) || el.closest("[aria-hidden='true'],[inert],[role='textbox'],[translate='no'],." + TRANSLATION_CLASS)) return;
+      if (!widgetStyles.has(tree) && tree.querySelector("a,button,[role='link'],[role='button'],h1,h2,h3,h4,h5,h6,[role='heading']")) {
+        var style = document.createElement("style");
+        style.textContent = translationStyles;
+        tree.appendChild(style);
+        widgetStyles.set(tree,style);
+      }
+      if (app.observer) app.observer.observe(tree,{childList:true,subtree:true,characterData:true});
+      wrapInteractiveText([tree]).forEach(add);
+      Array.prototype.forEach.call(tree.querySelectorAll("." + INTERACTIVE_SEGMENT_CLASS),add);
+      Array.prototype.forEach.call(tree.querySelectorAll("h1,h2,h3,h4,h5,h6,[role='heading']"),function (heading) {
+        if (!heading.children.length) add(heading);
+      });
+      Array.prototype.forEach.call(tree.querySelectorAll("*"),inspect);
+    }
+    roots.forEach(function (root) {
+      inspect(root);
+      Array.prototype.forEach.call(root.querySelectorAll("*"),inspect);
+    });
+  }
+
   function candidateElements(roots) {
     var result=[];
     var seen=new Set();
@@ -1624,6 +1696,7 @@
       Array.prototype.forEach.call(root.querySelectorAll("." + INTERACTIVE_SEGMENT_CLASS),add);
     });
     chromeLabelCandidates(roots).forEach(add);
+    collectWidgetLinks(roots,add);
     return result;
   }
 
@@ -1655,6 +1728,9 @@
   }
 
   function discardDetachedRecords() {
+    widgetStyles.forEach(function (style,tree) {
+      if (!tree.host.isConnected) { style.remove(); widgetStyles.delete(tree); }
+    });
     app.records.forEach(function (record, element) {
       if (element.isConnected) return;
       releaseLayout(record);
@@ -1983,15 +2059,27 @@
 
   // 同一个限行容器可能包含多个译文，最后一条移除时才恢复网站的样式。
   var expandedLabels = new WeakMap();
+  var fittedControls = new WeakMap(), wrappedActions = new WeakMap();
+  function retainLayout(map,el,attr) {
+    map.set(el,(map.get(el) || 0)+1);
+    el.setAttribute(attr,"");
+  }
+  function dropLayout(map,el,attr) {
+    if (!el) return;
+    var count = map.get(el)-1;
+    if (count) map.set(el,count);
+    else { map.delete(el); el.removeAttribute(attr); }
+  }
   function releaseLayout(record) {
+    dropLayout(fittedControls,record.control,"data-rf-fit-control");
+    dropLayout(wrappedActions,record.actions,"data-rf-wrap-actions");
+    record.control = record.actions = null;
     if (record.stacked) {
       record.element.removeAttribute("data-rf-stack");
       record.stacked = false;
     }
     (record.expanded || []).forEach(function (el) {
-      var count = expandedLabels.get(el) - 1;
-      if (count) expandedLabels.set(el,count);
-      else { expandedLabels.delete(el); el.removeAttribute("data-rf-unclamp"); }
+      dropLayout(expandedLabels,el,"data-rf-unclamp");
     });
     record.expanded = null;
   }
@@ -2005,16 +2093,52 @@
           (css.textOverflow === "ellipsis" && css.overflowX !== "visible")) {
         if (!record.expanded) record.expanded = [];
         record.expanded.push(el);
-        expandedLabels.set(el,(expandedLabels.get(el) || 0) + 1);
-        el.setAttribute("data-rf-unclamp","");
+        retainLayout(expandedLabels,el,"data-rf-unclamp");
       }
     }
     if (!record.synthetic || !record.interactive || !parent) return;
+    var control = source.closest("button,[role='button'],a");
+    if (control && (control.matches("button,[role='button']") || /flex$|grid$/.test(getComputedStyle(control).display)) &&
+        control.offsetHeight <= 90 && !control.querySelector("article,picture,video,h1,h2,h3")) {
+      record.control = control;
+      retainLayout(fittedControls,control,"data-rf-fit-control");
+      var row = control.parentElement;
+      if (row && /flex$/.test(getComputedStyle(row).display) && row.children.length > 1 &&
+          getComputedStyle(row).flexDirection.indexOf("row") === 0 && !row.matches("nav,header,[role='navigation']")) {
+        record.actions = row;
+        retainLayout(wrappedActions,row,"data-rf-wrap-actions");
+      }
+    }
     var layout = getComputedStyle(parent);
     if ((/flex$/.test(layout.display) && layout.flexDirection.indexOf("row") === 0) || /grid$/.test(layout.display)) {
       // 原文和译文共用一个布局单元，避免图标、原文和译文争抢同一行。
       source.setAttribute("data-rf-stack","");
       record.stacked = true;
+    }
+  }
+
+  function finishBilingualLayout(record) {
+    var node = record.node, source = record.element;
+    // 兄弟译文无法继承标题自身的白色，尤其是在渐变图片上。
+    if (record.status === "success" && !record.attributeName) {
+      var label = source.querySelector("a,h1,h2,h3,strong,span");
+      if (!label || label === node || label.textContent.trim() !== record.text) label = source;
+      var ink = getComputedStyle(label).color;
+      if (ink !== getComputedStyle(node).color) node.style.setProperty("color",ink,"important");
+    }
+    // 一些推荐卡片在限行标题外还套了固定高度的裁剪框。
+    for (var el=node.parentElement, depth=0; el && el!==document.body && depth<5; el=el.parentElement,depth++) {
+      if (record.expanded && record.expanded.indexOf(el)>=0) continue;
+      var css=getComputedStyle(el);
+      if (expandedLabels.has(el) || (/(hidden|clip)/.test(css.overflowY) && el.clientHeight>0 &&
+          el.clientHeight<240 && el.scrollHeight>el.clientHeight+2 &&
+          node.getBoundingClientRect().bottom>el.getBoundingClientRect().bottom+1 &&
+          !el.matches("nav,header,main,[role='dialog'],[aria-expanded='false']") &&
+          !el.querySelector("video,iframe,form,ul,ol"))) {
+        if (!record.expanded) record.expanded=[];
+        record.expanded.push(el);
+        retainLayout(expandedLabels,el,"data-rf-unclamp");
+      }
     }
   }
 
@@ -2034,6 +2158,7 @@
     if (!record.attributeName) prepareBilingualLayout(record);
     if (record.stacked || record.placement === "inner-block" || record.placement === "inner-inline") record.element.appendChild(record.node);
     else record.element.insertAdjacentElement("afterend", record.node);
+    if (!record.attributeName) finishBilingualLayout(record);
   }
 
   function clearRecordRendering(record) {
@@ -2355,6 +2480,11 @@
     stopTranslation(); app.active = false; app.rescanPending = false; app.roundPending = false; app.deferredCandidates = null; app.mutationScope = null; stopObserver();
     app.records.forEach(cleanupRecord); app.records.clear(); app.counters = emptyCounters();
     // 候选扫描可能包装了尚未进入队列的交互文字，恢复时也必须一并还原。
+    widgetStyles.forEach(function (style,tree) {
+      style.remove();
+      Array.prototype.slice.call(tree.querySelectorAll("." + SOURCE_SEGMENT_CLASS)).forEach(unwrapSourceSegment);
+    });
+    widgetStyles.clear();
     Array.prototype.slice.call(document.querySelectorAll("." + SOURCE_SEGMENT_CLASS)).forEach(unwrapSourceSegment);
     Array.prototype.slice.call(document.querySelectorAll("." + UI_LABEL_CLASS)).forEach(function (node) { node.classList.remove(UI_LABEL_CLASS); });
     setPhase("idle");
@@ -2418,6 +2548,8 @@
       app.mutationScope.add(node);
     }
     mutations.forEach(function (m) {
+      var tree = m.target.getRootNode && m.target.getRootNode();
+      if (tree && tree.host && tree.host !== host) { addElement(tree.host); return; }
       if (m.type === "characterData") {
         var target = m.target;
         addElement(target && target.nodeType === 1 ? target : (target && target.parentElement));
@@ -2554,6 +2686,127 @@
 
   // 每次打开设置都从已保存配置重新填充，未保存的编辑不会影响当前配置。
   function showSettingsStatus(text, error) { settingsStatus.textContent = text; settingsStatus.style.color = error ? "#bd443c" : ""; }
+  // 更新只读取固定仓库的正式发布信息。版本和说明仅作文本展示，不运行下载的代码。
+  var updateKey = "read_frog_via_release_v1", day = 86400000;
+  var repo = "ShiZi-OuO/read-frog-lite-via";
+  var mirrorBase="https://cdn.jsdelivr.net/gh/"+repo+"@";
+  var release = $("release"), tip = document.createElement("button"), updateTimer;
+  var arrow = '<svg class="rf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v2a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-2"/></svg>';
+  tip.id="update-tip"; tip.hidden=true; tip.innerHTML=arrow+"<span></span>";
+  frogDock.appendChild(tip);
+  release.querySelector(".release-mark").innerHTML=arrow;
+  var available=null, checking=false;
+  var autoCheck=$("auto-update"), checkButton=$("check-update"), updateInfo=$("update-info");
+  autoCheck.checked=gmGet(updateKey+"_enabled",true)!==false;
+
+  function newerVersion(v) {
+    if (typeof v!=="string" || !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(v)) return false;
+    var a=v.split("."), b=VERSION.split(".");
+    for (var i=0;i<3;i++) if (+a[i]!==+b[i]) return +a[i]>+b[i];
+    return false;
+  }
+  function announceUpdate(info,manual) {
+    if (!info || !newerVersion(info.version)) return;
+    available=info;
+    checkButton.textContent="查看更新 · v"+info.version;
+    var label="发现新版本 v"+info.version;
+    tip.setAttribute("aria-label",label);
+    tip.querySelector("span").textContent=label;
+    if (manual) { if (settings.classList.contains("open")) openRelease(); return; }
+    if (!autoCheck.checked || gmGet(updateKey+"_later",0)>Date.now()) return;
+    tip.hidden=false;
+    var seen=gmGet(updateKey+"_seen","")===info.version;
+    tip.classList.toggle("small",!!seen || isBusyPhase() || !!drag || settings.classList.contains("open"));
+    if (!tip.classList.contains("small")) {
+      gmSet(updateKey+"_seen",info.version);
+      clearTimeout(updateTimer);
+      updateTimer=setTimeout(function(){ tip.classList.add("small"); },2200);
+    }
+  }
+  function openRelease() {
+    if (!available) return;
+    closeActions(); positionFrog();
+    $("release-version").textContent="当前 v"+VERSION+"  →  v"+available.version;
+    $("release-notes").textContent=available.notes || "本次更新未提供说明。";
+    // 只使用本地拼出的固定版本地址，不采用远端返回的跳转链接。
+    var official=$(available.mirror?"alt-update":"get-update"), mirror=$(available.mirror?"get-update":"alt-update");
+    official.textContent="GitHub 下载";
+    mirror.textContent="镜像下载";
+    official.href="https://github.com/"+repo+"/releases/download/v"+available.version+"/read-frog-lite-via.user.js";
+    mirror.href=mirrorBase+"v"+available.version+"/src/read-frog-lite-via.user.js";
+    release.hidden=false;
+    settings.style.visibility="hidden";
+    backdrop.classList.add("open");
+  }
+  function closeRelease(snooze) {
+    release.hidden=true;
+    settings.style.visibility="";
+    if (!settings.classList.contains("open")) backdrop.classList.remove("open");
+    if (snooze) { gmSet(updateKey+"_later",Date.now()+day); tip.hidden=true; }
+    tip.classList.add("small");
+  }
+  function checkRelease(manual) {
+    if (checking || (!manual && !autoCheck.checked)) return;
+    var cached=gmGet(updateKey,null), now=Date.now();
+    if (!manual && cached && now>=cached.time && now-cached.time<day) { announceUpdate(cached,false); return; }
+    checking=true;
+    checkButton.disabled=true;
+    checkButton.textContent="正在检查…";
+    if (!manual) gmSet(updateKey,{time:now});
+    function finish(info) {
+      checking=false; checkButton.disabled=false; checkButton.textContent="检查更新";
+      if (!info) {
+        if (manual) updateInfo.textContent="GitHub 和镜像均不可用，请稍后重试。";
+        return;
+      }
+      gmSet(updateKey,info);
+      if (newerVersion(info.version)) {
+        if (manual || autoCheck.checked) announceUpdate(info,manual);
+      } else if (manual) updateInfo.textContent=info.mirror?"镜像暂未发现新版，可能有同步延迟。":"当前已是最新版本 · v"+VERSION;
+    }
+    readUpdate("https://api.github.com/repos/"+repo+"/releases/latest",4000,function(raw){
+      var data;
+      try { data=JSON.parse(raw); } catch (_) {}
+      if (data && !data.draft && !data.prerelease && /^v\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(data.tag_name) &&
+          Array.isArray(data.assets) && data.assets.some(function(a){return a && a.name==="read-frog-lite-via.user.js" && a.state==="uploaded";})) {
+        finish({time:now,version:String(data.tag_name).slice(1),notes:String(data.body || "").slice(0,3000)});
+        return;
+      }
+      // 读取镜像最新标签的日志，不读可能包含未发布内容的 main 分支。
+      checkButton.textContent="正在检查镜像…";
+      readUpdate(mirrorBase+"latest/CHANGELOG.md",6500,function(md){
+        var parts=md.replace(/\r/g,"").split(/^## +/m,3);
+        var match=parts[0].trim().startsWith("# Changelog") && /^v(\d{1,6}\.\d{1,6}\.\d{1,6})[ \t]*(?:\n|$)/.exec(parts[1]);
+        finish(match?{time:now,version:match[1],notes:parts[1].slice(match[0].length).trim().slice(0,3000),mirror:true}:null);
+      });
+    });
+  }
+  // 每条线路只接收一次结果，忽略 WebView 超时后迟到的回调。超时单位为毫秒。
+  function readUpdate(url,timeout,done) {
+    var settled=false, timer=setTimeout(fail,timeout);
+    function finish(raw) {
+      if (settled) return;
+      settled=true; clearTimeout(timer);
+      done(typeof raw==="string"?raw:"");
+    }
+    function fail(){ finish(""); }
+    try {
+      if (typeof GM_xmlhttpRequest==="function") {
+        GM_xmlhttpRequest({method:"GET",url:url,anonymous:true,timeout:timeout,
+          onload:function(r){ finish(r.status===200?r.responseText:""); },onerror:fail,ontimeout:fail,onabort:fail});
+      } else {
+        fetch(url,{credentials:"omit",referrerPolicy:"no-referrer"}).then(function(r){return r.ok?r.text():"";})
+          .then(finish,fail);
+      }
+    } catch (_) { fail(); }
+  }
+  tip.addEventListener("click",openRelease);
+  $("later").addEventListener("click",function(){closeRelease(true);});
+  checkButton.addEventListener("click",function(){if(available)openRelease();else checkRelease(true);});
+  autoCheck.addEventListener("change",function(){
+    gmSet(updateKey+"_enabled",autoCheck.checked);
+    if (autoCheck.checked) checkRelease(false); else tip.hidden=true;
+  });
   function openSettings() { frogSummoned=false; closeActions(); untuckFrog(false); positionFrog(); fillForm(); showSettingsStatus("", false); settings.classList.add("open"); backdrop.classList.add("open"); }
   function closeSettings() { settings.classList.remove("open"); backdrop.classList.remove("open"); tuckFrog(1000); }
 
@@ -2584,6 +2837,10 @@
     settings.style.width = Math.max(0, view.width - 16) + "px";
     settings.style.bottom = (innerHeight - view.top - view.height) + "px";
     settings.style.maxHeight = Math.min(760,view.height * .88) + "px";
+    release.style.left=settings.style.left;
+    release.style.width=settings.style.width;
+    release.style.bottom=(innerHeight-view.top-view.height+8)+"px";
+    release.style.maxHeight=settings.style.maxHeight;
     if (drag && drag.moved) return;
     frogDock.style.left = (view.left + (config.buttonSide === "right" ? view.width - 70 : 0)) + "px";
     frogDock.style.right = "auto";
@@ -2667,7 +2924,8 @@
   $("action-mode").addEventListener("click", function () { applyMode(config.mode === "bilingual" ? "translation" : "bilingual"); });
   $("action-restore").addEventListener("click", function () { closeActions(); restorePage(); tuckFrog(500); });
   $("action-settings").addEventListener("click", openSettings);
-  $("settings-close").addEventListener("click", closeSettings); backdrop.addEventListener("click", closeSettings);
+  $("settings-close").addEventListener("click", closeSettings);
+  backdrop.addEventListener("click",function(){ if (!release.hidden) closeRelease(false); else closeSettings(); });
   $("service").addEventListener("change", function () { updateServiceFields(true); });
   $("language").addEventListener("change", function () { $("custom-language").style.display = this.value === "custom" ? "block" : "none"; });
   $("endpoint").addEventListener("input", updateEndpointPreview);
@@ -2699,5 +2957,6 @@
   }
   fillForm(); positionFrog(); updateFrogState(); frog.classList.add("tucked");
   setTimeout(startAutomaticTranslation, 280);
+  if (typeof GM_getValue==="function" && typeof GM_setValue==="function") setTimeout(function(){checkRelease(false);},3500);
   }
 })();

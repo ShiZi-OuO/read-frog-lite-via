@@ -37,6 +37,21 @@ async function createPage({ oldConfig = null, config = null, translationCache = 
     window.GM_addStyle = (css) => { const style = document.createElement("style"); style.textContent = css; document.head.appendChild(style); };
     window.GM_registerMenuCommand = (label, handler) => { window.__menus[label] = handler; };
     window.GM_xmlhttpRequest = (options) => {
+      if (options.method === "GET") {
+        window.__checks=(window.__checks||0)+1;
+        window.__checkUrl=options.url;
+        if (window.__fallback) {
+          if (options.url.startsWith("https://cdn.jsdelivr.net/")) {
+            options.onload({status:200,responseText:"# Changelog\r\n\r\n## v1.10.0\r\n镜像说明\r\n## v1.2.4\r\n旧内容"});
+            return {};
+          }
+          // 模拟超时之后仍收到旧线路的回调。
+          options.ontimeout();
+        }
+        options.onload({status:200,responseText:JSON.stringify({tag_name:window.__tag||"v1.2.4",
+          assets:[{name:"read-frog-lite-via.user.js",state:"uploaded"}],body:"<b>更新内容</b>"})});
+        return {};
+      }
       window.__requestCount++;
       window.__requestInFlight++;
       window.__maxRequestInFlight = Math.max(window.__maxRequestInFlight, window.__requestInFlight);
@@ -1143,5 +1158,72 @@ for (const mode of ["translation","bilingual"]) {
   await page.close();
 }
 
+// 深色封面、固定高度操作行、动态推荐卡片与开放式组件。
+{
+  const page=await createPage({config:baseConfig(),bodyHtml:`
+    <style>
+      .hero{background:linear-gradient(black,#222);color:black}.hero h1{color:white}
+      .actions{display:flex;width:320px;gap:6px;height:30px}
+      .actions button{display:flex;align-items:center;height:30px;gap:6px;padding:0 10px;overflow:hidden}
+      .actions svg{flex:none}.actions button:nth-child(2){width:65px}
+      .story{height:38px;overflow:hidden;width:210px}
+    </style>
+    <div class="hero"><h1>Breaking news</h1></div>
+    <div class="actions"><button>Add AP News on Google<svg width="14" height="14"></svg></button>
+    <button>Share<svg width="14" height="14"></svg></button><button>430</button></div>
+    <div style="display:flex"><div class="story"><a href="#read">Long news headline that needs more than two lines to display in full</a></div></div>
+    <news-box></news-box>`});
+  await page.setViewportSize({width:360,height:780});
+  await page.evaluate(()=>{document.querySelector("news-box").attachShadow({mode:"open"});});
+  await invokeMenu(page,"翻译当前网页");
+  await page.waitForFunction(()=>document.querySelector("#rf-via-host").shadowRoot.querySelector("#frog-status").dataset.status==="ok");
+  assert.equal(await page.locator(".hero .rf-via-translation").evaluate(e=>getComputedStyle(e).color),"rgb(255, 255, 255)");
+  await page.evaluate(()=>{
+    const article=document.createElement("div");
+    article.innerHTML='<a href="#active">Active discussion headline</a><div contenteditable><a>Private draft</a></div>';
+    document.querySelector("news-box").shadowRoot.appendChild(article);
+  });
+  await page.locator("news-box a .rf-via-translation").waitFor({timeout:5000});
+  assert.equal(await page.evaluate(()=>window.__requestedTexts.includes("Private draft")),false);
+  for(const selector of [".actions button:first-child",".actions button:nth-child(2)",".story"]){
+    assert.ok(await page.locator(selector).evaluate(el=>{
+      const t=el.querySelector(".rf-via-translation").getBoundingClientRect(), box=el.getBoundingClientRect();
+      return t.width>=34 && t.bottom<=box.bottom+1 && t.right<=box.right+1 && box.right<=360 && el.scrollHeight<=el.clientHeight+1;
+    }),selector);
+  }
+  await invokeMenu(page,"恢复原文");
+  assert.equal(await page.locator("news-box a").first().textContent(),"Active discussion headline");
+  assert.equal(await page.locator("[data-rf-fit-control],[data-rf-wrap-actions],[data-rf-unclamp],.rf-via-translation").count(),0);
+  await page.close();
+}
+
+// 正式版检查不占翻译请求，远端内容按纯文本显示，下载链接固定到仓库及版本。
+{
+  const page=await createPage({config:baseConfig()});
+  await page.evaluate(()=>window.__tag="v1.10.0");
+  const tip=page.locator("#update-tip");
+  await tip.waitFor({timeout:6000});
+  assert.equal(await page.evaluate(()=>window.__requestCount),0);
+  assert.equal(await page.evaluate(()=>window.__checkUrl),"https://api.github.com/repos/ShiZi-OuO/read-frog-lite-via/releases/latest");
+  await page.locator("#update-tip.small").waitFor({timeout:3500});
+  await tip.tap();
+  assert.equal(await page.locator("#release-notes").innerText(),"<b>更新内容</b>");
+  assert.equal(await page.locator("#get-update").getAttribute("href"),"https://github.com/ShiZi-OuO/read-frog-lite-via/releases/download/v1.10.0/read-frog-lite-via.user.js");
+  await page.locator("#later").tap();
+  assert.ok(await tip.isHidden());
+  assert.ok(await page.evaluate(()=>window.__store.read_frog_via_release_v1_later>Date.now()));
+  await page.close();
+}
+{
+  const page=await createPage({config:baseConfig()});
+  await page.evaluate(()=>window.__fallback=true);
+  await page.locator("#update-tip").tap({timeout:7000});
+  assert.equal(await page.evaluate(()=>window.__checks),2);
+  assert.equal(await page.evaluate(()=>window.__checkUrl),"https://cdn.jsdelivr.net/gh/ShiZi-OuO/read-frog-lite-via@latest/CHANGELOG.md");
+  assert.equal(await page.locator("#release-notes").innerText(),"镜像说明");
+  assert.equal(await page.locator("#get-update").getAttribute("href"),"https://cdn.jsdelivr.net/gh/ShiZi-OuO/read-frog-lite-via@v1.10.0/src/read-frog-lite-via.user.js");
+  assert.equal(await page.locator("#alt-update").getAttribute("href"),"https://github.com/ShiZi-OuO/read-frog-lite-via/releases/download/v1.10.0/read-frog-lite-via.user.js");
+  await page.close();
+}
 await browser.close();
-console.log("Read Frog Via 1.2.3 tests: ok");
+console.log("Read Frog Via 1.2.4 tests: ok");
