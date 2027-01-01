@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         Read Frog Lite for Via
 // @namespace    https://github.com/ShiZi-OuO/read-frog-lite-via
-// @version      1.2.4
-// @downloadURL  https://github.com/ShiZi-OuO/read-frog-lite-via/releases/latest/download/read-frog-lite-via.user.js
-// @updateURL    https://github.com/ShiZi-OuO/read-frog-lite-via/releases/latest/download/read-frog-lite-via.user.js
+// @version      1.2.5
+// @downloadURL  https://cdn.jsdelivr.net/gh/ShiZi-OuO/read-frog-lite-via@latest/src/read-frog-lite-via.user.js
+// @updateURL    https://cdn.jsdelivr.net/gh/ShiZi-OuO/read-frog-lite-via@latest/src/read-frog-lite-via.user.js
 // @description  为 Via 优化的移动端网页翻译：渐进式翻译、原文切换、自动翻译与多服务支持
 // @author       Read Frog contributors; Modified for Via Browser by shizi
 // @license      GPL-3.0-only
@@ -142,7 +142,7 @@
   // 配置与持久化状态
   // ---------------------------------------------------------------------------
 
-  var VERSION = "1.2.4";
+  var VERSION = "1.2.5";
   var CONFIG_KEY = "read_frog_via_config_v2";
   var OLD_CONFIG_KEY = "read_frog_via_config_v1";
   var TRANSLATION_CACHE_KEY = "read_frog_via_translation_cache_v1";
@@ -504,8 +504,8 @@
         <h2 id="release-title">发现新版本</h2>
         <div class="sub" id="release-version"></div>
         <div id="release-notes"></div>
-        <div class="hint">下载慢时可换另一条线路。按 Via 提示安装，若只下载了文件，请在脚本管理中导入。</div>
-        <div class="settings-actions"><a class="save" id="get-update" target="_blank" rel="noopener noreferrer"></a><a class="test" id="alt-update" target="_blank" rel="noopener noreferrer"></a></div>
+        <div class="hint">点「立即更新」，在 Via 弹窗中确认后刷新网页。若镜像打不开，可用 GitHub 下载后导入。</div>
+        <div class="settings-actions"><a class="save" id="get-update" target="_self" rel="noreferrer">立即更新</a><a class="test" id="alt-update" target="_blank" rel="noopener noreferrer">GitHub 下载</a></div>
         <button id="later">稍后提醒</button>
       </section>
       <section id="settings" aria-label="Read Frog 设置">
@@ -526,7 +526,7 @@
         <div class="settings-actions"><button id="save" class="save">保存设置</button><button id="test" class="test">测试服务</button></div><div id="settings-status"></div>
         <div class="section"><button id="check-update" class="test">检查更新</button>
           <label class="site-auto"><span class="site-auto-copy"><span class="site-auto-title">自动检查更新</span></span><input type="checkbox" id="auto-update"><span class="site-auto-switch"></span></label>
-          <div class="hint" id="update-info" role="status">每天检查一次，GitHub 不可用时尝试 jsDelivr 镜像。不发送网页内容。</div>
+          <div class="hint" id="update-info" role="status">每天检查一次，不发送网页内容。此开关只控制小球提醒，Via 自动更新周期请在浏览器设置 → 脚本中调整。</div>
         </div>
       </section>
     </div>`);
@@ -2729,9 +2729,8 @@
     $("release-version").textContent="当前 v"+VERSION+"  →  v"+available.version;
     $("release-notes").textContent=available.notes || "本次更新未提供说明。";
     // 只使用本地拼出的固定版本地址，不采用远端返回的跳转链接。
-    var official=$(available.mirror?"alt-update":"get-update"), mirror=$(available.mirror?"get-update":"alt-update");
-    official.textContent="GitHub 下载";
-    mirror.textContent="镜像下载";
+    // 与 Via 原生更新共用脚本身份。当前页直接打开指定版本，避免 @latest 缓存落后或附件强制下载。
+    var official=$("alt-update"), mirror=$("get-update");
     official.href="https://github.com/"+repo+"/releases/download/v"+available.version+"/read-frog-lite-via.user.js";
     mirror.href=mirrorBase+"v"+available.version+"/src/read-frog-lite-via.user.js";
     release.hidden=false;

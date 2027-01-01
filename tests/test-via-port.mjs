@@ -48,7 +48,7 @@ async function createPage({ oldConfig = null, config = null, translationCache = 
           // 模拟超时之后仍收到旧线路的回调。
           options.ontimeout();
         }
-        options.onload({status:200,responseText:JSON.stringify({tag_name:window.__tag||"v1.2.4",
+        options.onload({status:200,responseText:JSON.stringify({tag_name:window.__tag||"v1.2.5",
           assets:[{name:"read-frog-lite-via.user.js",state:"uploaded"}],body:"<b>更新内容</b>"})});
         return {};
       }
@@ -1208,7 +1208,13 @@ for (const mode of ["translation","bilingual"]) {
   await page.locator("#update-tip.small").waitFor({timeout:3500});
   await tip.tap();
   assert.equal(await page.locator("#release-notes").innerText(),"<b>更新内容</b>");
-  assert.equal(await page.locator("#get-update").getAttribute("href"),"https://github.com/ShiZi-OuO/read-frog-lite-via/releases/download/v1.10.0/read-frog-lite-via.user.js");
+  // 即使从 GitHub 查到新版，主入口也应在当前页打开指定版本的脚本直链。
+  const primary=page.locator("#get-update");
+  assert.equal(await primary.innerText(),"立即更新");
+  assert.equal(await primary.getAttribute("target"),"_self");
+  assert.equal(await primary.getAttribute("download"),null);
+  assert.equal(await primary.getAttribute("href"),"https://cdn.jsdelivr.net/gh/ShiZi-OuO/read-frog-lite-via@v1.10.0/src/read-frog-lite-via.user.js");
+  assert.equal(await page.locator("#alt-update").getAttribute("href"),"https://github.com/ShiZi-OuO/read-frog-lite-via/releases/download/v1.10.0/read-frog-lite-via.user.js");
   await page.locator("#later").tap();
   assert.ok(await tip.isHidden());
   assert.ok(await page.evaluate(()=>window.__store.read_frog_via_release_v1_later>Date.now()));
@@ -1226,4 +1232,8 @@ for (const mode of ["translation","bilingual"]) {
   await page.close();
 }
 await browser.close();
-console.log("Read Frog Via 1.2.4 tests: ok");
+// 浏览器更新地址必须跟随最新标签，不能固定在当前版本。
+for (const field of ["downloadURL","updateURL"]) {
+  assert.equal(script.match(new RegExp("@"+field+"\\s+(\\S+)"))[1],"https://cdn.jsdelivr.net/gh/ShiZi-OuO/read-frog-lite-via@latest/src/read-frog-lite-via.user.js");
+}
+console.log("Read Frog Via 1.2.5 tests: ok");
